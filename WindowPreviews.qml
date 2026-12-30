@@ -131,9 +131,11 @@ BorderSurface {
     readonly property var toplevel: window ? window.toplevel : null
     readonly property bool active: !!toplevel && toplevel.activated
     readonly property bool hot: cardHover.hovered
-    // The layout places a tiled window; there is no centering it.
-    readonly property bool movable: !!window && !window.minimized && !!previews.dock && previews.dock.floats(window)
-    readonly property bool misplaced: movable && previews.dock.misplaced(window)
+    // The layout places a tiled window, and there is no centering it, unless it
+    // is tiled by itself among floating ones.
+    readonly property bool stuck: !!window && !window.minimized && !!previews.dock && previews.dock.tiledAmongFloating(window)
+    readonly property bool movable: stuck || (!!window && !window.minimized && !!previews.dock && previews.dock.floats(window))
+    readonly property bool misplaced: movable && (stuck || previews.dock.misplaced(window))
     onHotChanged: {
       if (hot) {
         previews.cardEntered(modelData.address)
@@ -164,7 +166,8 @@ BorderSurface {
     }
 
     // Brings the window to the middle of the screen. It stands out where the
-    // window is partly off the screen, or larger than it.
+    // window is partly off the screen, larger than it, or tiled among floating
+    // ones.
     Rectangle {
       id: centerButton
       visible: card.movable && (card.hot || card.misplaced)

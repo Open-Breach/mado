@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "mado",
   "name": "Mado",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "author": "Based on the Omarchy dock",
   "description": "A dock with live window previews, and a click to bring a lost or tiny window back to the middle of the screen",
   "kinds": [

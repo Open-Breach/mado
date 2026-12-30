@@ -459,11 +459,9 @@ Item {
     return found
   }
 
-  // Whether windows float on a workspace, which is when they cover each other
-  // and previews are of use. This goes by the windows, at least half of them,
-  // and not by the layout the workspace is said to have: the two can differ.
-  // The layout decides only where there is no window to go by.
-  function mostlyFloats(workspaceId) {
+  // How many more of a workspace's windows float than are tiled, or null where
+  // there are none.
+  function floatingLead(workspaceId) {
     var floating = 0
     var tiled = 0
     for (var i = 0; i < root.items.length; i++) {
@@ -474,7 +472,24 @@ Item {
         else tiled++
       })
     }
-    return floating + tiled > 0 ? floating >= tiled : root.isFloating(workspaceId)
+    return floating + tiled > 0 ? floating - tiled : null
+  }
+
+  // Whether windows float on a workspace, which is when they cover each other
+  // and previews are of use. The layout it is said to have and the windows
+  // themselves can differ, so either will do.
+  function windowsFloat(workspaceId) {
+    if (root.isFloating(workspaceId)) return true
+    var lead = root.floatingLead(workspaceId)
+    return lead !== null && lead >= 0
+  }
+
+  // A window tiled by itself where the others float, as by its titlebar's tile
+  // button. It has no titlebar then, and so nothing to click to float again.
+  function tiledAmongFloating(window) {
+    var placed = window && window.handle ? window.handle.lastIpcObject : null
+    if (!placed || placed.floating || placed.fullscreen || !placed.at || !placed.size) return false
+    return window.workspaceId >= 1 && (root.isFloating(window.workspaceId) || root.floatingLead(window.workspaceId) > 0)
   }
 
   function recenter(window) {
@@ -484,9 +499,10 @@ Item {
 
   // Puts windows in the middle of their screens, each a step from the last so
   // none covers another exactly. One that does not fit is made smaller. With
-  // resize, one under half the screen's width or height, as tiling leaves them,
-  // is given the size set for it. A wide screen counts as 16:10 for all but
-  // where its middle is, so that a window keeps a usual shape on it.
+  // resize, a tiled one floats, and one is given the size set for it where
+  // tiling left it under half the screen's width or height, or over nearly all
+  // of both. A wide screen counts as 16:10 for all but where its middle is, so
+  // that a window keeps a usual shape on it.
   function recover(windows, resize) {
     var least = Math.min(0.5, root.recenterShare)
     for (var i = 0; i < windows.length; i++) {
@@ -501,8 +517,14 @@ Item {
         local width, height = monitor.width / scale, monitor.height / scale
         if (monitor.transform or 0) % 2 == 1 then width, height = height, width end
         local usual = math.min(width, height * 1.6)
+        local resize, fills = ${resize ? "true" : "false"}, false
+        if resize and not window.floating then
+          hl.dispatch(hl.dsp.window.float({ action = "on", window = window }))
+          window = hl.get_window("address:${address}")
+          fills = window.size.x > width * 0.8 and window.size.y > height * 0.8
+        end
         local x, y = window.size.x, window.size.y
-        if ${resize ? "true" : "false"} and (x < usual * ${least} or y < height * ${least}) then
+        if resize and (fills or x < usual * ${least} or y < height * ${least}) then
           x, y = usual * ${root.recenterShare}, height * ${root.recenterShare}
         else
           if x > width * 0.95 then x = math.min(width * 0.9, height * 0.8 * 1.6) end

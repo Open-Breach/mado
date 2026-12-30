@@ -11,8 +11,9 @@ it is enabled. Everything else works as in the built-in dock.
 The pointer is on the preview of a window that hangs off the right of the screen,
 so the window is shown in full and its four arrows stand out.
 
-- Previews come up only where at least half of the workspace's windows float, not
-  where they are tiled or scroll.
+- Previews come up only where windows float, not where they are tiled or scroll.
+  A workspace counts as floating when it is set to, or when at least half of its
+  windows float.
 - The previews are in the order of the windows on the screen, left to right.
   Those on other workspaces follow, and minimized ones come last.
 - Move onto a preview to see that window in full, in its place, above the rest.
@@ -25,6 +26,8 @@ so the window is shown in full and its four arrows stand out.
   screen, 60% of a 16:10 part of it. The share can be set. The arrows show while the
   pointer is on the preview, and always when the window is partly off the screen
   or larger than it.
+- The arrows also free a window that is tiled while the others float, as after a
+  click on the tile button in its titlebar.
 - Click the ✕, or middle-click the preview, to close the window.
 - With many windows open, scroll over the previews to reach the rest.
 

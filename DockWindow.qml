@@ -252,7 +252,7 @@ PanelWindow {
   readonly property var previewItem: dock && previewKey ? dock.itemFor(previewKey) : null
   // Not where windows are tiled or scroll, unless asked for. This follows the
   // windows, as Hyprland's list of them can come after the pointer does.
-  readonly property bool windowsFloat: !!dock && dock.mostlyFloats(workspaceId)
+  readonly property bool windowsFloat: !!dock && dock.windowsFloat(workspaceId)
   readonly property bool previewsFit: windowsFloat || (!!dock && dock.previewsWhenTiled)
   readonly property bool previewOpen: previewsFit && !!previewItem && previewItem.windows.length > 0
   // The app the pointer is resting on, before its previews open.

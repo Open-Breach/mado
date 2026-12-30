@@ -77,12 +77,14 @@ Item {
   // of its own, so nothing that writes shell.json has to know about them.
   readonly property var defaultOptions: ({
     windowLines: true,
+    scrollThroughWindows: true,
     fullSizeOnHover: true,
     previewsWhenTiled: false,
     recenterSize: 60
   })
   property var userOptions: ({})
   readonly property bool windowLines: option("windowLines")
+  readonly property bool scrollThroughWindows: option("scrollThroughWindows")
   readonly property bool fullSizeOnHover: option("fullSizeOnHover")
   readonly property bool previewsWhenTiled: option("previewsWhenTiled")
   // The share of the screen a small window is given, from 20% to 90%.
@@ -503,6 +505,38 @@ Item {
         var over = other.handle.lastIpcObject
         return over.at[0] < under.at[0] + under.size[0] && under.at[0] < over.at[0] + over.size[0]
           && over.at[1] < under.at[1] + under.size[1] && under.at[1] < over.at[1] + over.size[1]
+      })
+    })
+  }
+
+  // Goes to a window with the pointer left where it is, on the dock, which it
+  // is taken off whenever Hyprland moves it to the window that gets the focus.
+  function step(window) {
+    var address = String(window.address || "")
+    if (address.indexOf("0x") !== 0) address = "0x" + address
+    if (!/^0x[0-9a-f]+$/i.test(address)) return
+    Hyprland.dispatch(`function()
+      local window = hl.get_window("address:${address}")
+      if not window then return end
+      local still = hl.get_config("cursor.no_warps")
+      hl.config({ cursor = { no_warps = true } })
+      pcall(hl.dispatch, hl.dsp.focus({ window = window }))
+      hl.config({ cursor = { no_warps = still or false } })
+      if window.floating then
+        hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = window }))
+      end
+    end`)
+    // One that cannot come to the front is shown there instead.
+    if (root.buriedByFloating(window)) root.peekAt(window.address)
+    else root.endPeek("")
+  }
+
+  // A window scrolled to that has the focus is not left under floating ones.
+  function settle(address) {
+    root.items.forEach(function(item) {
+      item.windows.forEach(function(window) {
+        if (window.address === address && window.toplevel.activated && root.buriedByFloating(window))
+          root.recover([window], true)
       })
     })
   }

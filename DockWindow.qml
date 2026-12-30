@@ -274,8 +274,50 @@ PanelWindow {
     previewShowTimer.restart()
   }
 
+  // The wheel over an app goes through its windows in the order of the previews.
+  // Only those on the workspace in view, as a scroll should not leave it or
+  // bring back what was put away.
+  property string scrolledTo: ""
+  // The same, kept until the previews close.
+  property string scrolledLast: ""
+  property real scrolled: 0
+  property real scrolledAt: 0
+
+  function scrollApp(item, slot, delta) {
+    if (!window.dock || !window.dock.scrollThroughWindows || !item || !delta) return
+    if (window.menuOpen || window.dragging || window.movingDock) return
+    // A wheel comes in whole notches of 120, a touchpad in small parts of one.
+    if (window.scrolled * delta < 0) window.scrolled = 0
+    window.scrolled += delta
+    if (Math.abs(window.scrolled) < 120) return
+    var forward = window.scrolled < 0
+    window.scrolled = 0
+    if (Date.now() - window.scrolledAt < 80) return
+    window.scrolledAt = Date.now()
+
+    var windows = previews.onScreenOrder(item.windows.filter(function(one) {
+      return !one.minimized && one.workspaceId === window.workspaceId
+    }))
+    if (windows.length === 0) return
+    // The one scrolled to last, as word of the focus comes a moment later.
+    var at = windows.findIndex(function(one) { return one.address === window.scrolledTo })
+    if (at < 0) at = windows.findIndex(function(one) { return !!one.toplevel && one.toplevel.activated })
+    var next = at < 0 ? (forward ? 0 : windows.length - 1) : (at + (forward ? 1 : -1) + windows.length) % windows.length
+    window.scrolledTo = windows[next].address
+    window.scrolledLast = window.scrolledTo
+
+    previewShowTimer.stop()
+    previewHideTimer.stop()
+    window.previewSlot = slot
+    window.previewKey = item.key
+    window.dock.step(windows[next])
+  }
+
   // Going straight to the next app, its hover can come before this one's end.
   function leaveApp(key) {
+    if (window.dock && window.scrolledTo) window.dock.endPeek(window.scrolledTo)
+    window.scrolledTo = ""
+    window.scrolled = 0
     if (window.previewNextKey !== key) return
     window.previewNextKey = ""
     previewShowTimer.stop()
@@ -283,6 +325,7 @@ PanelWindow {
   }
 
   function closePreview() {
+    window.scrolledLast = ""
     previewShowTimer.stop()
     previewHideTimer.stop()
     previewHideTimer.interval = 250
@@ -304,7 +347,12 @@ PanelWindow {
   Timer {
     id: previewHideTimer
     interval: 250
-    onTriggered: if (!previews.hovered) window.closePreview()
+    onTriggered: {
+      if (previews.hovered) return
+      var last = window.scrolledLast
+      window.closePreview()
+      if (last && window.dock) window.dock.settle(last)
+    }
   }
   // The apps button's menu: where the dock sits, the layout, and when the dock
   // is out. Each opens its choices in a submenu beside it, on hover as a menu
@@ -859,6 +907,10 @@ PanelWindow {
     }
 
     mouse.onCanceled: if (appSlot.lifted) window.endDrag()
+
+    mouse.onWheel: function(event) {
+      window.scrollApp(appSlot.modelData, appSlot, event.angleDelta.y || event.angleDelta.x)
+    }
 
     mouse.onClicked: function(event) {
       // A drag ends in a release over the app, which is not a click on it.

@@ -29,6 +29,9 @@ so the window is shown in full and its four arrows stand out.
   or larger than it.
 - The arrows also free a window that is tiled while the others float, as after a
   click on the tile button in its titlebar.
+- Scroll over an app's icon to go through its windows on this workspace, in the
+  order of the previews. A tiled one under floating windows is shown in full, and
+  floats when you move away.
 - Click the ✕, or middle-click the preview, to close the window.
 - With many windows open, scroll over the previews to reach the rest.
 
@@ -55,6 +58,7 @@ time it starts. Changes show as soon as the file is saved.
 | Setting | As it comes | What it does |
 | --- | --- | --- |
 | `windowLines` | `true` | The line under the icon of an app with open windows |
+| `scrollThroughWindows` | `true` | Goes through an app's windows when you scroll over its icon |
 | `fullSizeOnHover` | `true` | Shows a window in full while the pointer is on its preview |
 | `previewsWhenTiled` | `false` | Previews where windows are tiled or scroll, too |
 | `recenterSize` | `60` | How much of the screen a small window gets when it is recentered, in percent, from 20 to 90 |

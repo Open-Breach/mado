@@ -492,9 +492,24 @@ Item {
     return window.workspaceId >= 1 && (root.isFloating(window.workspaceId) || root.floatingLead(window.workspaceId) > 0)
   }
 
+  // Hyprland draws every floating window over the tiled ones, so one of those
+  // under a floating window cannot be raised as long as it is tiled.
+  function buriedByFloating(window) {
+    if (!root.tiledAmongFloating(window)) return false
+    var under = window.handle.lastIpcObject
+    return root.items.some(function(item) {
+      return item.windows.some(function(other) {
+        if (other.minimized || other.workspaceId !== window.workspaceId || !root.floats(other)) return false
+        var over = other.handle.lastIpcObject
+        return over.at[0] < under.at[0] + under.size[0] && under.at[0] < over.at[0] + over.size[0]
+          && over.at[1] < under.at[1] + under.size[1] && under.at[1] < over.at[1] + over.size[1]
+      })
+    })
+  }
+
   function recenter(window) {
     root.bringForward(window)
-    root.recover([window], true)
+    if (!root.buriedByFloating(window)) root.recover([window], true)
   }
 
   // Puts windows in the middle of their screens, each a step from the last so
@@ -564,6 +579,7 @@ Item {
       scheduleNoAnimUnset(address)
     }
     if (root.outOfSight(window)) root.recover([window])
+    else if (root.buriedByFloating(window)) root.recover([window], true)
     Hyprland.dispatch("hl.dsp.focus({ " + target + " })")
     // Raising a tiled window also changes the order cycle_next walks.
     Hyprland.dispatch(`function()

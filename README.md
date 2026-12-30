@@ -19,7 +19,8 @@ so the window is shown in full and its four arrows stand out.
 - Move onto a preview to see that window in full, in its place, above the rest.
   Move off and it is gone: the windows themselves are not touched.
 - Click a preview to go to that window. A minimized one comes back, and so does
-  one that is off the screen.
+  one that is off the screen. A tiled one that is under floating windows floats,
+  as Hyprland always keeps tiled windows below those.
 - Click the four arrows at the top left of a preview to bring that window to the
   middle of the screen. One that does not fit is made smaller, and one under half
   the screen's width or height is made larger, to 60% of the screen; on a wide
